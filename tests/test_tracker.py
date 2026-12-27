@@ -39,6 +39,15 @@ def test_nix_shell_counts_requested_not_helpers():
     assert w.records == [("nix-shell", "dig", "user", "request"), ("nix-shell", "dig", "user", "use")]
 
 
+def test_alias_from_requested_name_to_pname():
+    aliases = []
+    w = World()
+    w.tracker.alias = lambda *a: aliases.append(a)
+    w.run(10, NIX + "nix-shell", ["nix-shell", "-p", "dig"])
+    w.run(10, BASH, buildInputs=sp("bind-9.20-dev"))
+    assert aliases == [("dig", "bind")]
+
+
 def test_wrong_name_is_not_recorded():
     w = World()
     w.run(10, NIX + "nix-shell", ["nix-shell", "-p", "lsusb"])

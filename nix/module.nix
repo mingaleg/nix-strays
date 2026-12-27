@@ -17,6 +17,12 @@ in
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
       defaultText = lib.literalExpression "nix-strays.packages.\${system}.default";
     };
+    collectorUrl = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "http://nix-strays.example";
+      description = "Collector to send the counts to every hour; null keeps them on this host.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -45,6 +51,35 @@ in
         ProtectSystem = "strict";
         ProtectKernelModules = true;
         MemoryMax = "256M";
+      };
+    };
+
+    # Apart from the agent, so that what sees every command line has no network.
+    systemd.services.nix-strays-push = lib.mkIf (cfg.collectorUrl != null) {
+      description = "Send nix-strays counts to the collector";
+      wants = [ "network-online.target" ];
+      after = [
+        "network-online.target"
+        "nix-strays.service"
+      ];
+      path = [ config.nix.package ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe cfg.package} push --url ${lib.escapeShellArg cfg.collectorUrl}";
+        DynamicUser = true;
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateDevices = true;
+        CapabilityBoundingSet = "";
+      };
+    };
+    systemd.timers.nix-strays-push = lib.mkIf (cfg.collectorUrl != null) {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "hourly";
+        RandomizedDelaySec = "5min";
+        Persistent = true; # laptops sleep
       };
     };
   };

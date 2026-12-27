@@ -13,8 +13,8 @@ agent counts, per day:
 Programs from project shells (`nix develop`, `shell.nix`, direnv) and those started by Claude Code
 are counted separately, and hidden from the report unless you pass `--all`.
 
-**Status:** only the per-host agent exists. A service that collects the counts from several hosts
-is planned.
+An optional collector gathers the counts from several hosts, and has a page for deciding which
+packages to add and where. It only records the choices; it never edits your configuration.
 
 Use
 ---
@@ -30,12 +30,37 @@ Use
 
 Then run `nix-strays report`.
 
+For several hosts, run the collector on one of them:
+
+```nix
+{
+  imports = [ nix-strays.nixosModules.collector ];
+  services.nix-strays-collector = {
+    enable = true;
+    # Where a package can go, and which hosts then get it. The page suggests
+    # the place that covers the hosts it was used on and the fewest others.
+    places = [
+      { name = "hosts/laptop.nix"; hosts = [ "laptop" ]; }
+      { name = "common.nix"; hosts = [ "laptop" "server" ]; }
+    ];
+  };
+}
+```
+
+It listens on `127.0.0.1:8094` and has **no login**, so put a reverse proxy that restricts access
+in front of it. Then set `services.nix-strays.collectorUrl` on every host, which sends the counts
+every hour. A host that can't reach the collector catches up later.
+
+A package counts as configured once it is in the host's system packages or a user's profile there.
+Choices are at `GET /api/packages`, for scripts.
+
 Privacy
 ---
 
 The probe sees full command lines and environments, but the agent keeps only daily counts per
-package name, in `/var/lib/nix-strays/usage.db`. Any local user can read that file. Nothing is
-sent over the network.
+package name, in `/var/lib/nix-strays/usage.db`. Any local user can read that file. The agent has
+no network access. Only with `collectorUrl` set does a separate unit send the counts, and the names
+of the host's configured packages, to that URL.
 
 Limits
 ---

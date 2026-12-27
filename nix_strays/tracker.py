@@ -39,11 +39,14 @@ class Session:
 
 # kind, package, actor ("user" or "claude"), what ("request" or "use")
 Record = Callable[[str, str, str, str], None]
+# requested name, pname: `dig` installs as `bind`
+Alias = Callable[[str, str], None]
 
 
 class Tracker:
-    def __init__(self, record: Record, configured: Callable[[], set[str]]):
+    def __init__(self, record: Record, configured: Callable[[], set[str]], alias: Alias = lambda *_: None):
         self.record = record
+        self.alias = alias
         self.configured = configured  # store paths of the system closure
         self.sessions: dict[Proc, Session] = {}
         self.running: dict[Proc, str] = {}  # package each process last ran
@@ -102,6 +105,8 @@ class Tracker:
             s.pnames = dict(pairs)
         for name in s.names:
             self.record(s.kind, name, s.actor, "request")
+        for installed, name in s.pnames.items():
+            self.alias(name, installed)
 
     def _use(self, s: Session | None, e: Exec, actor: str) -> None:
         target = e.filename

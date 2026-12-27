@@ -16,14 +16,17 @@
       packages = forAll (pkgs: rec {
         default = pkgs.callPackage ./nix/package.nix { };
         probe = default.probe;
+        collector = pkgs.callPackage ./nix/collector.nix { };
       });
 
       nixosModules.default = import ./nix/module.nix { inherit self; };
+      nixosModules.collector = import ./nix/collector-module.nix { inherit self; };
 
       checks = forAll (
         pkgs:
         {
           package = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          collector = self.packages.${pkgs.stdenv.hostPlatform.system}.collector;
         }
         // nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
           vm = import ./nix/vm-test.nix { inherit pkgs self nixpkgs; };

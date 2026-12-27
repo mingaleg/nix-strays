@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 
-from . import db, events
+from . import db, events, push
 from .tracker import Tracker
 
 DEFAULT_DB = "/var/lib/nix-strays/usage.db"
@@ -39,7 +39,7 @@ def agent(args: argparse.Namespace) -> int:
 
     closure = Closure()
     closure()
-    tracker = Tracker(record, closure)
+    tracker = Tracker(record, closure, store.alias)
     probe = subprocess.Popen(args.probe, stdout=subprocess.PIPE)
     assert probe.stdout
     try:
@@ -73,6 +73,9 @@ def main() -> int:
     r = sub.add_parser("report", help="show the counts")
     r.add_argument("--all", action="store_true", help="include project shells and Claude's runs")
     r.set_defaults(run=report)
+    s = sub.add_parser("push", help="send the counts to a collector")
+    s.add_argument("--url", required=True, help="the collector, e.g. http://nix-strays.example")
+    s.set_defaults(run=lambda a: push.push(a.db, a.url))
     args = p.parse_args()
     return args.run(args)
 

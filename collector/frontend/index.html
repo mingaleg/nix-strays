@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nix strays</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="dist/main.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Nix strays</h1>
+    <p class="muted">Packages used without being in the configuration</p>
+    <ul id="hosts" class="hosts" aria-label="Last report from each host"></ul>
+  </header>
+  <main>
+    <nav id="tabs" class="tabs" aria-label="Filter packages"></nav>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Package</th><th>Used on</th>
+            <th class="num">Days</th><th class="num">Requests</th><th class="num">Uses</th>
+            <th>Last used</th><th>Where it goes</th>
+          </tr>
+        </thead>
+        <tbody id="packages"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

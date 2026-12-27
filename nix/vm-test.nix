@@ -14,8 +14,30 @@ pkgs.testers.runNixOSTest {
   name = "nix-strays";
 
   nodes.machine = {
-    imports = [ self.nixosModules.default ];
-    services.nix-strays.enable = true;
+    imports = [
+      self.nixosModules.default
+      self.nixosModules.collector
+    ];
+    services.nix-strays = {
+      enable = true;
+      collectorUrl = "http://127.0.0.1:8094";
+    };
+    services.nix-strays-collector = {
+      enable = true;
+      places = [
+        {
+          name = "everywhere";
+          hosts = [
+            "machine"
+            "other"
+          ];
+        }
+        {
+          name = "machine";
+          hosts = [ "machine" ];
+        }
+      ];
+    };
     virtualisation.memorySize = 3072;
     virtualisation.writableStore = true;
     # In the store, but not in the system's closure.
@@ -48,6 +70,7 @@ pkgs.testers.runNixOSTest {
   };
 
   testScript = ''
+    import json
     import shlex
 
     machine.wait_for_unit("nix-strays.service")
@@ -100,5 +123,23 @@ pkgs.testers.runNixOSTest {
     ]
     assert got == expected, f"got {got}"
     machine.fail("journalctl -u nix-strays | grep -i dropped")
+
+    # The counts reach the collector, twice without doubling.
+    machine.wait_for_open_port(8094)
+    machine.succeed("systemctl start nix-strays-push.service")
+    machine.succeed("systemctl start nix-strays-push.service")
+    view = json.loads(machine.succeed("curl -sf http://127.0.0.1:8094/api/packages"))
+    print(view)
+    packages = {p["package"]: p for p in view["packages"]}
+    assert set(packages) == {"hello", "cowsay", "figlet"}, packages
+    assert packages["hello"]["requests"] == 1 and packages["hello"]["uses"] == 3, packages
+    assert packages["hello"]["suggested"] == "machine", packages
+    assert packages["hello"]["state"] == "open", packages
+    machine.succeed("curl -sf http://127.0.0.1:8094/ | grep -q 'Nix strays'")
+    machine.succeed("curl -sf http://127.0.0.1:8094/dist/main.js > /dev/null")
+
+    # An unreachable collector is not a failed unit.
+    machine.succeed("systemctl stop nix-strays-collector.service")
+    machine.succeed("systemctl start nix-strays-push.service")
   '';
 }

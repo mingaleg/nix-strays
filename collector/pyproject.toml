@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nix-strays-collector"
+version = "0.1.0"
+description = "Collects nix-strays counts from several hosts and helps to decide where packages go"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "uvicorn", "pydantic>=2"]
+
+[project.scripts]
+nix-strays-collector = "nix_strays_collector.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["nix_strays_collector*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
