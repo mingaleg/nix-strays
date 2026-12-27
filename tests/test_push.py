@@ -46,6 +46,12 @@ def test_push(usage):
     assert (row["package"], row["requests"], row["uses"]) == ("dig", 1, 1)
 
 
+@pytest.mark.parametrize("status", [502, 503, 504])
+def test_collector_down_behind_a_proxy_is_not_an_error(usage, status):
+    url, _ = serve(status)
+    assert push.push(usage, url) == 0
+
+
 def test_refused_is_an_error_but_unreachable_is_not(usage):
     url, _ = serve(403)
     assert push.push(usage, url) == 1

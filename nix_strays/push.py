@@ -14,6 +14,9 @@ import urllib.request
 from . import db
 from .tracker import pname
 
+# A reverse proxy's answers when the collector behind it is not running.
+GATEWAY_ERRORS = {502, 503, 504}
+
 # Environments whose packages are one level further down.
 NESTED = {"home-manager-path", "user-environment"}
 
@@ -55,6 +58,9 @@ def push(db_path: str, url: str) -> int:
         with urllib.request.urlopen(request, timeout=20):
             pass
     except urllib.error.HTTPError as e:
+        if e.code in GATEWAY_ERRORS:
+            print(f"{url} is down behind its proxy ({e.code}), trying again later", file=sys.stderr)
+            return 0
         print(f"{url} refused the counts: {e.code} {e.read(500).decode(errors='replace')}", file=sys.stderr)
         return 1
     except OSError as e:
