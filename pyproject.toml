@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nix-strays"
+version = "0.1.0"
+description = "Find packages you use on NixOS without having them in the configuration"
+requires-python = ">=3.12"
+
+[project.scripts]
+nix-strays = "nix_strays.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["nix_strays*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
