@@ -64,4 +64,12 @@ def test_configured_descends_into_home_manager(monkeypatch):
     monkeypatch.setattr(push, "_references", tree.__getitem__)
     monkeypatch.setattr(push.glob, "glob", lambda _: ["USER"])
     monkeypatch.setattr(push.os.path, "realpath", lambda p: "SYS" if p.startswith("/run") else p)
-    assert push.configured() == ["curl", "feh", "vim"]
+    monkeypatch.setattr(push, "_commands", {"SYS": ["vim", "xxd"], "USER": []}.__getitem__)
+    assert push.configured() == ["curl", "feh", "vim", "xxd"]
+
+
+def test_commands(tmp_path):
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "comma").touch()
+    assert push._commands(str(tmp_path)) == ["comma"]
+    assert push._commands(str(tmp_path / "nothing")) == []

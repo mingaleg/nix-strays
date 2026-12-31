@@ -51,7 +51,8 @@ It listens on `127.0.0.1:8094` and has **no login**, so put a reverse proxy that
 in front of it. Then set `services.nix-strays.collectorUrl` on every host, which sends the counts
 every hour. A host that can't reach the collector catches up later.
 
-A package counts as configured once it is in the host's system packages or a user's profile there.
+A package counts as configured once it, or a command of the same name, is in the host's system
+packages or a user's profile there.
 Choices are at `GET /api/packages`, for scripts.
 
 Privacy
@@ -60,7 +61,7 @@ Privacy
 The probe sees full command lines and environments, but the agent keeps only daily counts per
 package name, in `/var/lib/nix-strays/usage.db`. Any local user can read that file. The agent has
 no network access. Only with `collectorUrl` set does a separate unit send the counts, and the names
-of the host's configured packages, to that URL.
+of the host's configured packages and commands, to that URL.
 
 Limits
 ---

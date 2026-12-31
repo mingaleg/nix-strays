@@ -76,6 +76,12 @@ def test_decision_until_configured(client):
     assert packages(client)["dig"]["state"] == "configured"
 
 
+def test_configured_under_another_name(client):
+    # As hosts report it: comma is installed as comma-with-db, dig comes with bind.
+    push(client, "lap1", row("comma"), row("dig"), names={"dig": ["bind"]}, configured=["comma-with-db", "comma", "dig"])
+    assert {p["state"] for p in packages(client).values()} == {"configured"}
+
+
 def test_ignore_and_undo(client):
     push(client, "lap1", row("wine"))
     client.put("/api/decisions/wine", json={"place": None})

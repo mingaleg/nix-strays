@@ -26,11 +26,24 @@ def _references(path: str) -> list[str]:
     return out.stdout.split()
 
 
+def _commands(profile: str) -> list[str]:
+    try:
+        return os.listdir(os.path.join(profile, "bin"))
+    except FileNotFoundError:
+        return []
+
+
 def configured() -> list[str]:
-    """pnames of what is installed for the system and its users."""
+    """What is installed for the system and its users: pnames, and the commands.
+
+    The commands because a package can be installed under another name: comma as
+    comma-with-db, dust as du-dust, anything wrapped.
+    """
     todo = [os.path.realpath("/run/current-system/sw")]
     todo += [os.path.realpath(p) for p in glob.glob("/etc/profiles/per-user/*")]
     names: set[str] = set()
+    for profile in todo:
+        names.update(_commands(profile))
     while todo:
         for path in _references(todo.pop()):
             name = pname(path)

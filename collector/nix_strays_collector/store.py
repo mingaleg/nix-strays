@@ -13,7 +13,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS hosts (
     name TEXT PRIMARY KEY,
     pushed_at TEXT NOT NULL,
-    configured TEXT NOT NULL,  -- JSON list of pnames
+    configured TEXT NOT NULL,  -- JSON list of pnames and commands
     names TEXT NOT NULL        -- JSON object: requested name -> pnames
 );
 CREATE TABLE IF NOT EXISTS usage (
@@ -109,7 +109,7 @@ class Store:
         for r in rows:
             usage[r["package"]].append(r)
         packages = [
-            self._package(name, found, decisions.get(name), pnames.get(name) or {name}, configured)
+            self._package(name, found, decisions.get(name), pnames[name] | {name}, configured)
             for name, found in usage.items()
         ]
         packages.sort(key=lambda p: (-p["days"], -len(p["hosts"]), -p["requests"], -p["uses"], p["package"]))
